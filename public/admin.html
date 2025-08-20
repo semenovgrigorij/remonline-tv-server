@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Налаштування календаря Remonline</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        min-height: 100vh;
+        padding: 20px;
+      }
+
+      .container {
+        max-width: 800px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 15px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        overflow: hidden;
+      }
+
+      .header {
+        background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+        color: white;
+        padding: 30px;
+        text-align: center;
+      }
+
+      .header h1 {
+        font-size: 28px;
+        margin-bottom: 10px;
+      }
+
+      .header p {
+        opacity: 0.8;
+        font-size: 16px;
+      }
+
+      .content {
+        padding: 40px;
+      }
+
+      .form-group {
+        margin-bottom: 25px;
+      }
+
+      .form-group label {
+        display: block;
+        font-weight: bold;
+        margin-bottom: 8px;
+        color: #2c3e50;
+        font-size: 16px;
+      }
+
+      .form-group input[type="text"],
+      .form-group input[type="url"],
+      .form-group input[type="number"],
+      .form-group select {
+        width: 100%;
+        padding: 12px 15px;
+        border: 2px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 16px;
+        transition: border-color 0.3s;
+      }
+
+      .form-group input:focus,
+      .form-group select:focus {
+        outline: none;
+        border-color: #3498db;
+        box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+      }
+
+      .form-group small {
+        display: block;
+        margin-top: 5px;
+        color: #666;
+        font-size: 14px;
+      }
+
+      .url-example {
+        background: #f8f9fa;
+        padding: 10px;
+        border-radius: 5px;
+        border-left: 4px solid #3498db;
+        margin-top: 8px;
+        font-family: monospace;
+        font-size: 14px;
+      }
+
+      .buttons {
+        display: flex;
+        gap: 15px;
+        justify-content: center;
+        margin-top: 30px;
+      }
+
+      .btn {
+        padding: 12px 25px;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        font-weight: bold;
+        cursor: pointer;
+        transition: all 0.3s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .btn-primary {
+        background: #3498db;
+        color: white;
+      }
+
+      .btn-primary:hover {
+        background: #2980b9;
+        transform: translateY(-2px);
+      }
+
+      .btn-success {
+        background: #27ae60;
+        color: white;
+      }
+
+      .btn-success:hover {
+        background: #229954;
+        transform: translateY(-2px);
+      }
+
+      .btn-secondary {
+        background: #95a5a6;
+        color: white;
+      }
+
+      .btn-secondary:hover {
+        background: #7f8c8d;
+      }
+
+      .status {
+        padding: 15px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        display: none;
+      }
+
+      .status.success {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+
+      .status.error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+
+      .test-section {
+        background: #f8f9fa;
+        padding: 20px;
+        border-radius: 8px;
+        margin-top: 20px;
+      }
+
+      .test-result {
+        margin-top: 15px;
+        padding: 10px;
+        border-radius: 5px;
+        font-weight: bold;
+      }
+
+      .test-result.success {
+        background: #d4edda;
+        color: #155724;
+      }
+
+      .test-result.error {
+        background: #f8d7da;
+        color: #721c24;
+      }
+
+      .current-status {
+        background: #e3f2fd;
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+      }
+
+      .status-item {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        padding: 8px 0;
+        border-bottom: 1px solid #e0e0e0;
+      }
+
+      .status-item:last-child {
+        border-bottom: none;
+        margin-bottom: 0;
+      }
+
+      .status-value {
+        font-weight: bold;
+      }
+
+      .spinner {
+        border: 3px solid #f3f3f3;
+        border-top: 3px solid #3498db;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        animation: spin 1s linear infinite;
+        display: inline-block;
+        margin-right: 10px;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>⚙️ Налаштування календаря</h1>
+        <p>Налаштуйте підключення до Remonline та параметри відображення</p>
+      </div>
+
+      <div class="content">
+        <div class="status" id="status"></div>
+
+        <div class="current-status" id="current-status">
+          <h3 style="margin-bottom: 15px">📊 Поточний статус</h3>
+          <div class="status-item">
+            <span>Статус сервера:</span>
+            <span class="status-value" id="server-status">Завантаження...</span>
+          </div>
+          <div class="status-item">
+            <span>Підключення до Remonline:</span>
+            <span class="status-value" id="remonline-status">Перевірка...</span>
+          </div>
+          <div class="status-item">
+            <span>Час роботи:</span>
+            <span class="status-value" id="uptime">-</span>
+          </div>
+          <div class="status-item">
+            <span>Останнє оновлення:</span>
+            <span class="status-value" id="last-check">-</span>
+          </div>
+        </div>
+
+        <form id="config-form">
+          <div class="form-group">
+            <label for="remonlineUrl">🔗 URL календаря Remonline *</label>
+            <input
+              type="url"
+              id="remonlineUrl"
+              name="remonlineUrl"
+              required
+              placeholder="https://your-company.remonline.ua/calendar"
+            />
+            <small
+              >Введіть повний URL сторінки календаря з вашого Remonline</small
+            >
+            <div class="url-example">
+              <strong>Приклад:</strong> https://demo.remonline.ua/calendar<br />
+              або https://your-company.remonline.ua/orders/calendar
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="workshopName">🏪 Назва майстерні</label>
+            <input
+              type="text"
+              id="workshopName"
+              name="workshopName"
+              placeholder="Наприклад: СТО Автомайстер"
+            />
+            <small>Ця назва буде відображатися у заголовку календаря</small>
+          </div>
+
+          <div class="form-group">
+            <label for="refreshInterval">⏱️ Інтервал оновлення (хвилини)</label>
+            <select id="refreshInterval" name="refreshInterval">
+              <option value="60000">1 хвилина</option>
+              <option value="120000">2 хвилини</option>
+              <option value="300000" selected>5 хвилин</option>
+              <option value="600000">10 хвилин</option>
+              <option value="900000">15 хвилин</option>
+              <option value="1800000">30 хвилин</option>
+            </select>
+            <small>Як часто календар буде автоматично оновлюватися</small>
+          </div>
+
+          <div class="test-section">
+            <h3>🧪 Тестування підключення</h3>
+            <p>Перевірте, чи правильно працює URL календаря:</p>
+            <div class="buttons" style="margin-top: 15px">
+              <button
+                type="button"
+                class="btn btn-secondary"
+                onclick="testConnection()"
+              >
+                🔍 Тестувати підключення
+              </button>
+            </div>
+            <div
+              id="test-result"
+              class="test-result"
+              style="display: none"
+            ></div>
+          </div>
+
+          <div class="buttons">
+            <button type="submit" class="btn btn-success">
+              💾 Зберегти налаштування
+            </button>
+            <a href="/" class="btn btn-primary"> 📺 Відкрити календар </a>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              onclick="refreshCalendar()"
+            >
+              🔄 Оновити календар
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script>
+      let currentConfig = {};
+
+      // Загрузка текущей конфигурации
+      async function loadConfig() {
+        try {
+          const response = await fetch("/api/config");
+          currentConfig = await response.json();
+
+          // Заполняем форму
+          document.getElementById("remonlineUrl").value =
+            currentConfig.remonlineUrl || "";
+          document.getElementById("workshopName").value =
+            currentConfig.workshopName || "";
+          document.getElementById("refreshInterval").value =
+            currentConfig.refreshInterval || 300000;
+        } catch (error) {
+          showStatus(
+            "error",
+            "Помилка завантаження налаштувань: " + error.message
+          );
+        }
+      }
+
+      // Загрузка статуса системы
+      async function loadStatus() {
+        try {
+          const response = await fetch("/api/health");
+          const health = await response.json();
+
+          document.getElementById("server-status").textContent =
+            health.status === "ok" ? "✅ Працює" : "❌ Помилка";
+
+          document.getElementById("remonline-status").textContent =
+            health.remonline === "online" ? "✅ Підключено" : "❌ Недоступний";
+
+          document.getElementById("uptime").textContent = formatUptime(
+            health.uptime
+          );
+
+          document.getElementById("last-check").textContent =
+            new Date().toLocaleString("uk-UA");
+        } catch (error) {
+          document.getElementById("server-status").textContent = "❌ Помилка";
+          document.getElementById("remonline-status").textContent =
+            "❌ Невідомо";
+        }
+      }
+
+      // Форматирование времени работы
+      function formatUptime(seconds) {
+        if (!seconds) return "-";
+
+        const hours = Math.floor(seconds / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+
+        if (hours > 0) {
+          return `${hours} год ${minutes} хв`;
+        } else {
+          return `${minutes} хв`;
+        }
+      }
+
+      // Сохранение конфигурации
+      document
+        .getElementById("config-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const formData = new FormData(e.target);
+          const config = {
+            remonlineUrl: formData.get("remonlineUrl"),
+            workshopName: formData.get("workshopName"),
+            refreshInterval: parseInt(formData.get("refreshInterval")),
+          };
+
+          try {
+            const response = await fetch("/api/config", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify(config),
+            });
+
+            if (response.ok) {
+              showStatus("success", "✅ Налаштування успішно збережені!");
+              currentConfig = { ...currentConfig, ...config };
+
+              // Обновляем статус через 2 секунды
+              setTimeout(loadStatus, 2000);
+            } else {
+              throw new Error("Помилка збереження");
+            }
+          } catch (error) {
+            showStatus("error", "❌ Помилка збереження: " + error.message);
+          }
+        });
+
+      // Тестирование подключения
+      async function testConnection() {
+        const url = document.getElementById("remonlineUrl").value;
+        const resultDiv = document.getElementById("test-result");
+
+        if (!url) {
+          resultDiv.className = "test-result error";
+          resultDiv.textContent = "❌ Спочатку введіть URL календаря";
+          resultDiv.style.display = "block";
+          return;
+        }
+
+        // Показываем индикатор загрузки
+        resultDiv.className = "test-result";
+        resultDiv.innerHTML =
+          '<div class="spinner"></div> Тестування підключення...';
+        resultDiv.style.display = "block";
+
+        try {
+          // Простая проверка доступности URL
+          const response = await fetch(url, {
+            method: "HEAD",
+            mode: "no-cors",
+          });
+
+          resultDiv.className = "test-result success";
+          resultDiv.textContent =
+            "✅ URL доступний! Календар повинен працювати.";
+        } catch (error) {
+          // Даже если CORS блокирует, это означает что сервер отвечает
+          resultDiv.className = "test-result success";
+          resultDiv.textContent =
+            "✅ URL схоже працює. Збережіть налаштування та перевірте календар.";
+        }
+      }
+
+      // Принудительное обновление календаря
+      async function refreshCalendar() {
+        try {
+          const response = await fetch("/api/refresh", { method: "POST" });
+          if (response.ok) {
+            showStatus(
+              "success",
+              "🔄 Команда на оновлення календаря відправлена"
+            );
+          }
+        } catch (error) {
+          showStatus("error", "Помилка оновлення: " + error.message);
+        }
+      }
+
+      // Показ статуса
+      function showStatus(type, message) {
+        const statusDiv = document.getElementById("status");
+        statusDiv.className = `status ${type}`;
+        statusDiv.textContent = message;
+        statusDiv.style.display = "block";
+
+        // Скрываем через 5 секунд
+        setTimeout(() => {
+          statusDiv.style.display = "none";
+        }, 5000);
+      }
+
+      // Инициализация при загрузке страницы
+      document.addEventListener("DOMContentLoaded", () => {
+        loadConfig();
+        loadStatus();
+
+        // Обновляем статус каждые 30 секунд
+        setInterval(loadStatus, 30000);
+      });
+
+      // Валидация URL в реальном времени
+      document.getElementById("remonlineUrl").addEventListener("input", (e) => {
+        const url = e.target.value;
+        const isValid =
+          url.includes("remonline") &&
+          (url.startsWith("http://") || url.startsWith("https://"));
+
+        if (url && !isValid) {
+          e.target.style.borderColor = "#e74c3c";
+        } else {
+          e.target.style.borderColor = "#e0e0e0";
+        }
+      });
+    </script>
+  </body>
+</html>

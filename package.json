@@ -1,0 +1,41 @@
+{
+  "name": "remonline-tv-display",
+  "version": "1.0.0",
+  "description": "Remonline calendar display for workshop TV",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "tv": "concurrently --kill-others \"npm run server\" \"npm run chrome-delayed\"",
+    "server": "node server.js",
+    "chrome": "start chrome --kiosk --user-data-dir=\"./chrome-data\" \"https://web.roapp.io/orders/schedule\"",
+    "chrome-delayed": "timeout /t 5 && start chrome --kiosk --user-data-dir=\"./chrome-data\" \"https://web.roapp.io/orders/schedule\"",
+    "dev": "nodemon server.js",
+    "admin": "powershell -Command \"Start-Process http://localhost:3000/admin\"",
+    "mobile": "powershell -Command \"Start-Process http://localhost:3000/mobile\"",
+    "setup": "npm install && echo Проект настроен! Запустите: npm run tv",
+    "debug": "node --inspect server.js",
+    "logs": "powershell -Command \"if (Test-Path app.log) { Get-Content app.log } else { Write-Host 'Логи пока отсутствуют' }\"",
+    "clean": "powershell -Command \"if (Test-Path chrome-data) { Remove-Item -Recurse -Force chrome-data; Write-Host 'Chrome данные очищены' }\"",
+    "test": "powershell -Command \"try { Invoke-WebRequest http://localhost:3000/api/health } catch { Write-Host 'Сервер не запущен' }\"",
+    "stop": "powershell -Command \"Get-Process node,chrome -ErrorAction SilentlyContinue | Stop-Process -Force; Write-Host 'Система остановлена'\""
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "node-fetch": "^2.6.7",
+    "winston": "^3.8.2"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0",
+    "nodemon": "^3.0.1"
+  },
+  "keywords": [
+    "remonline",
+    "calendar",
+    "tv",
+    "display",
+    "workshop"
+  ],
+  "author": "Your Workshop",
+  "license": "MIT"
+}

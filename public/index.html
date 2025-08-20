@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Календар замовлень - Remonline</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        overflow: hidden;
+        height: 100vh;
+      }
+
+      .container {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .header {
+        background: rgba(0, 0, 0, 0.9);
+        color: white;
+        padding: 15px 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 24px;
+        font-weight: bold;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        z-index: 1000;
+      }
+
+      .workshop-info {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+      }
+
+      .status-indicator {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 16px;
+      }
+
+      .status-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #4caf50;
+        animation: pulse 2s infinite;
+      }
+
+      .status-dot.offline {
+        background: #f44336;
+      }
+
+      @keyframes pulse {
+        0% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+        100% {
+          opacity: 1;
+        }
+      }
+
+      .clock {
+        font-size: 18px;
+        color: #ccc;
+        font-weight: normal;
+      }
+
+      .calendar-frame {
+        flex: 1;
+        position: relative;
+        background: white;
+        margin: 10px;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+      }
+
+      #calendar-iframe {
+        width: 100%;
+        height: 100%;
+        border: none;
+        border-radius: 15px;
+      }
+
+      .loading {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        text-align: center;
+        color: #666;
+        font-size: 20px;
+      }
+
+      .spinner {
+        border: 4px solid #f3f3f3;
+        border-top: 4px solid #3498db;
+        border-radius: 50%;
+        width: 60px;
+        height: 60px;
+        animation: spin 1s linear infinite;
+        margin: 0 auto 20px;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .error-message {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: #f44336;
+        color: white;
+        padding: 20px 30px;
+        border-radius: 10px;
+        text-align: center;
+        font-size: 18px;
+        box-shadow: 0 4px 20px rgba(244, 67, 54, 0.3);
+      }
+
+      .controls {
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: rgba(0, 0, 0, 0.8);
+        border-radius: 12px;
+        padding: 15px;
+        display: flex;
+        gap: 10px;
+        opacity: 0;
+        transition: opacity 0.3s;
+      }
+
+      .controls:hover,
+      .controls.visible {
+        opacity: 1;
+      }
+
+      .control-btn {
+        background: #3498db;
+        color: white;
+        border: none;
+        padding: 10px 15px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .control-btn:hover {
+        background: #2980b9;
+        transform: translateY(-2px);
+      }
+
+      .last-update {
+        position: fixed;
+        bottom: 20px;
+        left: 20px;
+        background: rgba(0, 0, 0, 0.7);
+        color: white;
+        padding: 8px 15px;
+        border-radius: 20px;
+        font-size: 12px;
+        opacity: 0.8;
+      }
+
+      /* Скрытие курсора при бездействии */
+      body.hide-cursor {
+        cursor: none;
+      }
+
+      body.hide-cursor * {
+        cursor: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <div class="workshop-info">
+          <span>📅</span>
+          <span id="workshop-name">Календар замовлень</span>
+        </div>
+        <div class="status-indicator">
+          <div class="status-dot" id="status-dot"></div>
+          <span id="status-text">Підключення...</span>
+          <div class="clock" id="clock"></div>
+        </div>
+      </div>
+
+      <div class="calendar-frame">
+        <div class="loading" id="loading">
+          <div class="spinner"></div>
+          <div>Завантаження календаря...</div>
+        </div>
+        <iframe id="calendar-iframe" style="display: none"></iframe>
+        <div class="error-message" id="error-message" style="display: none">
+          <div>❌ Помилка завантаження календаря</div>
+          <div
+            style="font-size: 14px; margin-top: 10px"
+            id="error-details"
+          ></div>
+        </div>
+      </div>
+
+      <div class="controls" id="controls">
+        <button class="control-btn" onclick="refreshCalendar()">
+          🔄 <span>Оновити</span>
+        </button>
+        <button class="control-btn" onclick="toggleFullscreen()">
+          ⛶ <span>На весь екран</span>
+        </button>
+        <button class="control-btn" onclick="openAdmin()">
+          ⚙️ <span>Налаштування</span>
+        </button>
+      </div>
+
+      <div class="last-update" id="last-update">
+        Останнє оновлення: завантаження...
+      </div>
+    </div>
+
+    <script>
+      class RemonlineCalendarDisplay {
+        constructor() {
+          this.config = null;
+          this.healthCheckInterval = null;
+          this.refreshInterval = null;
+          this.clockInterval = null;
+          this.mouseTimeout = null;
+          this.retryCount = 0;
+          this.maxRetries = 3;
+
+          this.init();
+        }
+
+        async init() {
+          await this.loadConfig();
+          this.setupEventListeners();
+          this.startClock();
+          this.startHealthCheck();
+          this.loadCalendar();
+          this.setupAutoHideCursor();
+          this.setupKeyboardShortcuts();
+
+          // Показать панель управления на 3 секунды при загрузке
+          document.getElementById("controls").classList.add("visible");
+          setTimeout(() => {
+            document.getElementById("controls").classList.remove("visible");
+          }, 3000);
+        }
+
+        async loadConfig() {
+          try {
+            const response = await fetch("/api/config");
+            this.config = await response.json();
+
+            if (this.config.workshopName) {
+              document.getElementById(
+                "workshop-name"
+              ).textContent = `${this.config.workshopName} - Календар замовлень`;
+            }
+          } catch (error) {
+            console.error("Ошибка загрузки конфигурации:", error);
+            this.showError("Помилка завантаження налаштувань");
+          }
+        }
+
+        setupEventListeners() {
+          const iframe = document.getElementById("calendar-iframe");
+
+          iframe.addEventListener("load", () => {
+            this.onCalendarLoaded();
+          });
+
+          iframe.addEventListener("error", () => {
+            this.onCalendarError();
+          });
+
+          // Показать панель управления при движении мыши
+          document.addEventListener("mousemove", () => {
+            const controls = document.getElementById("controls");
+            controls.classList.add("visible");
+
+            clearTimeout(this.controlsTimeout);
+            this.controlsTimeout = setTimeout(() => {
+              controls.classList.remove("visible");
+            }, 3000);
+          });
+        }
+
+        startClock() {
+          const updateClock = () => {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString("uk-UA", {
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+            });
+            const dateString = now.toLocaleDateString("uk-UA", {
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+            });
+
+            document.getElementById(
+              "clock"
+            ).textContent = `${dateString} ${timeString}`;
+          };
+
+          updateClock();
+          this.clockInterval = setInterval(updateClock, 1000);
+        }
+
+        async startHealthCheck() {
+          const checkHealth = async () => {
+            try {
+              const response = await fetch("/api/health");
+              const health = await response.json();
+
+              const statusDot = document.getElementById("status-dot");
+              const statusText = document.getElementById("status-text");
+
+              if (health.status === "ok" && health.remonline === "online") {
+                statusDot.className = "status-dot";
+                statusText.textContent = "Онлайн";
+              } else {
+                statusDot.className = "status-dot offline";
+                statusText.textContent = "Офлайн";
+              }
+            } catch (error) {
+              const statusDot = document.getElementById("status-dot");
+              const statusText = document.getElementById("status-text");
+              statusDot.className = "status-dot offline";
+              statusText.textContent = "Помилка";
+            }
+          };
+
+          await checkHealth();
+          this.healthCheckInterval = setInterval(checkHealth, 30000); // каждые 30 сек
+        }
+
+        loadCalendar() {
+          if (!this.config || !this.config.remonlineUrl) {
+            this.showError(
+              "URL календаря не налаштований. Відкрийте сторінку налаштувань."
+            );
+            return;
+          }
+
+          const iframe = document.getElementById("calendar-iframe");
+          const loading = document.getElementById("loading");
+          const error = document.getElementById("error-message");
+
+          loading.style.display = "block";
+          iframe.style.display = "none";
+          error.style.display = "none";
+
+          iframe.src = this.config.remonlineUrl;
+          this.updateLastRefresh("Завантаження...");
+        }
+
+        onCalendarLoaded() {
+          const iframe = document.getElementById("calendar-iframe");
+          const loading = document.getElementById("loading");
+
+          setTimeout(() => {
+            loading.style.display = "none";
+            iframe.style.display = "block";
+            this.retryCount = 0;
+            this.updateLastRefresh();
+            this.setupAutoRefresh();
+          }, 1500);
+        }
+
+        onCalendarError() {
+          this.retryCount++;
+
+          if (this.retryCount <= this.maxRetries) {
+            console.log(
+              `Повторная попытка ${this.retryCount}/${this.maxRetries}`
+            );
+            setTimeout(() => {
+              this.loadCalendar();
+            }, 5000 * this.retryCount); // увеличиваем задержку
+          } else {
+            this.showError(
+              `Не вдалося завантажити календар після ${this.maxRetries} спроб`
+            );
+          }
+        }
+
+        setupAutoRefresh() {
+          if (this.refreshInterval) {
+            clearInterval(this.refreshInterval);
+          }
+
+          const interval = this.config?.refreshInterval || 300000; // 5 минут по умолчанию
+          this.refreshInterval = setInterval(() => {
+            console.log("Автоматическое обновление календаря");
+            this.refreshCalendar();
+          }, interval);
+        }
+
+        refreshCalendar() {
+          console.log("Обновление календаря...");
+          this.retryCount = 0;
+          this.loadCalendar();
+
+          // Уведомляем сервер об обновлении
+          fetch("/api/refresh", { method: "POST" }).catch(console.error);
+        }
+
+        showError(message, details = "") {
+          const loading = document.getElementById("loading");
+          const iframe = document.getElementById("calendar-iframe");
+          const error = document.getElementById("error-message");
+          const errorDetails = document.getElementById("error-details");
+
+          loading.style.display = "none";
+          iframe.style.display = "none";
+          error.style.display = "block";
+
+          error.querySelector("div").textContent = `❌ ${message}`;
+          errorDetails.textContent = details;
+
+          this.updateLastRefresh("Помилка");
+        }
+
+        updateLastRefresh(status = null) {
+          const element = document.getElementById("last-update");
+          const now = new Date();
+          const timeString = now.toLocaleTimeString("uk-UA");
+
+          if (status) {
+            element.textContent = `Статус: ${status}`;
+          } else {
+            element.textContent = `Останнє оновлення: ${timeString}`;
+          }
+        }
+
+        setupAutoHideCursor() {
+          const hideCursor = () => {
+            document.body.classList.add("hide-cursor");
+          };
+
+          const showCursor = () => {
+            document.body.classList.remove("hide-cursor");
+            clearTimeout(this.mouseTimeout);
+            this.mouseTimeout = setTimeout(hideCursor, 5000);
+          };
+
+          document.addEventListener("mousemove", showCursor);
+          this.mouseTimeout = setTimeout(hideCursor, 5000);
+        }
+
+        setupKeyboardShortcuts() {
+          document.addEventListener("keydown", (e) => {
+            if (e.key === "F5" || (e.ctrlKey && e.key === "r")) {
+              e.preventDefault();
+              this.refreshCalendar();
+            }
+            if (e.key === "F11") {
+              e.preventDefault();
+              this.toggleFullscreen();
+            }
+            if (e.key === "Escape") {
+              const controls = document.getElementById("controls");
+              controls.classList.toggle("visible");
+            }
+          });
+        }
+
+        toggleFullscreen() {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch((err) => {
+              console.log("Fullscreen не поддерживается:", err);
+            });
+          } else {
+            document.exitFullscreen();
+          }
+        }
+
+        openAdmin() {
+          window.open("/admin", "_blank");
+        }
+
+        destroy() {
+          if (this.healthCheckInterval) clearInterval(this.healthCheckInterval);
+          if (this.refreshInterval) clearInterval(this.refreshInterval);
+          if (this.clockInterval) clearInterval(this.clockInterval);
+          if (this.mouseTimeout) clearTimeout(this.mouseTimeout);
+        }
+      }
+
+      // Глобальные функции для кнопок
+      let calendarDisplay;
+
+      function refreshCalendar() {
+        calendarDisplay.refreshCalendar();
+      }
+
+      function toggleFullscreen() {
+        calendarDisplay.toggleFullscreen();
+      }
+
+      function openAdmin() {
+        calendarDisplay.openAdmin();
+      }
+
+      // Инициализация при загрузке
+      document.addEventListener("DOMContentLoaded", () => {
+        calendarDisplay = new RemonlineCalendarDisplay();
+      });
+
+      // Очистка при закрытии
+      window.addEventListener("beforeunload", () => {
+        if (calendarDisplay) {
+          calendarDisplay.destroy();
+        }
+      });
+
+      // Предотвращение случайного закрытия
+      window.addEventListener("beforeunload", (e) => {
+        if (e.ctrlKey || e.altKey) return; // разрешаем принудительное закрытие
+        e.preventDefault();
+        e.returnValue = "Ви впевнені, що хочете закрити календар?";
+      });
+    </script>
+  </body>
+</html>

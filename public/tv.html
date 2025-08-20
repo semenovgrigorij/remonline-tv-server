@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="uk">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>📺 Remonline Calendar TV</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+        background: #000;
+        overflow: hidden;
+        height: 100vh;
+        color: white;
+      }
+
+      .tv-container {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+      }
+
+      .tv-header {
+        background: rgba(0, 0, 0, 0.8);
+        padding: 15px 30px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        backdrop-filter: blur(10px);
+        border-bottom: 2px solid #333;
+      }
+
+      .tv-title {
+        font-size: 24px;
+        font-weight: bold;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .tv-status {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        font-size: 16px;
+      }
+
+      .status-dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #4caf50;
+        animation: pulse 2s infinite;
+      }
+
+      .status-dot.offline {
+        background: #f44336;
+      }
+
+      @keyframes pulse {
+        0% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        50% {
+          opacity: 0.7;
+          transform: scale(1.1);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .tv-clock {
+        font-size: 18px;
+        color: #ccc;
+        font-weight: normal;
+      }
+
+      .tv-content {
+        flex: 1;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .calendar-wrapper {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        border-radius: 0;
+        overflow: hidden;
+      }
+
+      .remonline-frame {
+        width: 100%;
+        height: 100%;
+        border: none;
+        background: white;
+      }
+
+      .loading-screen {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-size: 24px;
+      }
+
+      .loading-spinner {
+        width: 80px;
+        height: 80px;
+        border: 6px solid rgba(255, 255, 255, 0.3);
+        border-top: 6px solid white;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 30px;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .error-screen {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        text-align: center;
+        padding: 40px;
+      }
+
+      .error-icon {
+        font-size: 80px;
+        margin-bottom: 20px;
+      }
+
+      .error-title {
+        font-size: 36px;
+        margin-bottom: 20px;
+        font-weight: bold;
+      }
+
+      .error-message {
+        font-size: 18px;
+        margin-bottom: 30px;
+        opacity: 0.9;
+      }
+
+      .auth-screen {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        text-align: center;
+        padding: 60px;
+      }
+
+      .auth-icon {
+        font-size: 100px;
+        margin-bottom: 30px;
+      }
+
+      .auth-title {
+        font-size: 42px;
+        margin-bottom: 30px;
+        font-weight: bold;
+      }
+
+      .auth-instructions {
+        font-size: 20px;
+        line-height: 1.6;
+        max-width: 800px;
+        margin-bottom: 40px;
+      }
+
+      .auth-url {
+        background: rgba(255, 255, 255, 0.2);
+        padding: 20px 30px;
+        border-radius: 15px;
+        font-family: monospace;
+        font-size: 24px;
+        margin: 20px 0;
+        border: 2px solid rgba(255, 255, 255, 0.3);
+      }
+
+      .retry-button {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        border: 2px solid white;
+        padding: 15px 40px;
+        border-radius: 50px;
+        font-size: 18px;
+        cursor: pointer;
+        transition: all 0.3s;
+        margin-top: 20px;
+      }
+
+      .retry-button:hover {
+        background: white;
+        color: #3498db;
+      }
+
+      .tv-footer {
+        background: rgba(0, 0, 0, 0.8);
+        padding: 10px 30px;
+        text-align: center;
+        font-size: 14px;
+        color: #ccc;
+        backdrop-filter: blur(10px);
+      }
+
+      /* Скрытие элементов управления при бездействии */
+      .tv-container.hide-ui .tv-header,
+      .tv-container.hide-ui .tv-footer {
+        opacity: 0;
+        transition: opacity 0.5s;
+      }
+
+      /* Адаптация для разных размеров экранов */
+      @media (max-width: 1280px) {
+        .tv-title {
+          font-size: 20px;
+        }
+        .tv-clock {
+          font-size: 16px;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .tv-header {
+          padding: 10px 20px;
+        }
+        .tv-title {
+          font-size: 18px;
+        }
+        .tv-clock {
+          font-size: 14px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="tv-container">
+      <div class="tv-header">
+        <div class="tv-title">
+          <span>📺</span>
+          <span id="workshop-name">Календар замовлень Remonline</span>
+        </div>
+        <div class="tv-status">
+          <div class="status-dot" id="status-dot"></div>
+          <span id="status-text">Підключення...</span>
+          <div class="tv-clock" id="clock"></div>
+        </div>
+      </div>
+
+      <div class="tv-content">
+        <div class="calendar-wrapper">
+          <!-- Экран загрузки -->
+          <div class="loading-screen" id="loading-screen">
+            <div class="loading-spinner"></div>
+            <div>Завантаження календаря Remonline...</div>
+            <div style="font-size: 16px; margin-top: 20px; opacity: 0.8">
+              Очікування авторизації...
+            </div>
+          </div>
+
+          <!-- Экран авторизации -->
+          <div class="auth-screen" id="auth-screen">
+            <div class="auth-icon">🔐</div>
+            <div class="auth-title">Необхідна авторизація</div>
+            <div class="auth-instructions">
+              Для роботи календаря потрібно один раз авторизуватися в
+              Remonline.<br />
+              Відкрийте наступне посилання на будь-якому пристрої в цій мережі:
+            </div>
+            <div class="auth-url" id="auth-url">Завантаження посилання...</div>
+            <div style="font-size: 18px; margin: 20px 0">
+              Після авторизації календар з'явиться автоматично
+            </div>
+            <button class="retry-button" onclick="retryConnection()">
+              🔄 Спробувати знову
+            </button>
+          </div>
+
+          <!-- Экран ошибки -->
+          <div class="error-screen" id="error-screen">
+            <div class="error-icon">⚠️</div>
+            <div class="error-title">Помилка підключення</div>
+            <div class="error-message" id="error-message">
+              Не вдалося підключитися до сервера Remonline
+            </div>
+            <button class="retry-button" onclick="retryConnection()">
+              🔄 Спробувати знову
+            </button>
+          </div>
+
+          <!-- Основной фрейм с календарем -->
+          <iframe
+            id="remonline-frame"
+            class="remonline-frame"
+            style="display: none"
+          ></iframe>
+        </div>
+      </div>
+
+      <div class="tv-footer" id="tv-footer">
+        Останнє оновлення: <span id="last-update">завантаження...</span> |
+        Управління: відкрийте на телефоні
+        <span id="mobile-url">http://сервер:3000/mobile</span>
+      </div>
+    </div>
+
+    <script>
+      class RemonlineTVClient {
+        constructor() {
+          this.config = null;
+          this.healthCheckInterval = null;
+          this.clockInterval = null;
+          this.uiHideTimeout = null;
+          this.retryCount = 0;
+          this.maxRetries = 5;
+          this.authCheckInterval = null;
+
+          this.init();
+        }
+
+        async init() {
+          console.log("🚀 Инициализация Remonline TV Client");
+
+          await this.loadConfig();
+          this.setupClock();
+          this.setupHealthCheck();
+          this.setupUIHiding();
+          this.setupKeyboardControls();
+          this.updateMobileUrl();
+
+          // Проверяем авторизацию
+          this.checkAuthStatus();
+        }
+
+        async loadConfig() {
+          try {
+            const response = await fetch("/api/config");
+            this.config = await response.json();
+
+            if (this.config.workshopName) {
+              document.getElementById(
+                "workshop-name"
+              ).textContent = `${this.config.workshopName} - Календар замовлень`;
+            }
+
+            console.log("✅ Конфигурация загружена:", this.config);
+          } catch (error) {
+            console.error("❌ Ошибка загрузки конфигурации:", error);
+            this.showError("Помилка завантаження налаштувань");
+          }
+        }
+
+        async checkAuthStatus() {
+          if (!this.config?.remonlineUrl) {
+            this.showAuthScreen("URL календаря не налаштований");
+            return;
+          }
+
+          try {
+            // Проверяем доступность Remonline
+            const response = await fetch("/api/check-auth", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ url: this.config.remonlineUrl }),
+            });
+
+            const result = await response.json();
+
+            if (result.authenticated) {
+              this.loadCalendar();
+            } else {
+              this.showAuthScreen();
+            }
+          } catch (error) {
+            console.error("❌ Ошибка проверки авторизации:", error);
+            this.showAuthScreen();
+          }
+        }
+
+        loadCalendar() {
+          console.log("📅 Загрузка календаря...");
+
+          const iframe = document.getElementById("remonline-frame");
+          const loadingScreen = document.getElementById("loading-screen");
+          const authScreen = document.getElementById("auth-screen");
+          const errorScreen = document.getElementById("error-screen");
+
+          // Показываем загрузку
+          loadingScreen.style.display = "flex";
+          authScreen.style.display = "none";
+          errorScreen.style.display = "none";
+          iframe.style.display = "none";
+
+          // Настраиваем iframe
+          iframe.onload = () => {
+            console.log("✅ Календарь загружен");
+            setTimeout(() => {
+              loadingScreen.style.display = "none";
+              iframe.style.display = "block";
+              this.retryCount = 0;
+              this.updateLastRefresh();
+              this.startAutoRefresh();
+            }, 2000);
+          };
+
+          iframe.onerror = () => {
+            console.error("❌ Ошибка загрузки календаря");
+            this.retryCount++;
+            if (this.retryCount < this.maxRetries) {
+              setTimeout(() => this.loadCalendar(), 5000 * this.retryCount);
+            } else {
+              this.showError(
+                "Не вдалося завантажити календар після кількох спроб"
+              );
+            }
+          };
+
+          // Загружаем календарь через наш proxy
+          iframe.src = `/api/calendar-proxy?url=${encodeURIComponent(
+            this.config.remonlineUrl
+          )}`;
+        }
+
+        showAuthScreen(message = null) {
+          console.log("🔐 Показываем экран авторизации");
+
+          const loadingScreen = document.getElementById("loading-screen");
+          const authScreen = document.getElementById("auth-screen");
+          const errorScreen = document.getElementById("error-screen");
+          const iframe = document.getElementById("remonline-frame");
+
+          loadingScreen.style.display = "none";
+          authScreen.style.display = "flex";
+          errorScreen.style.display = "none";
+          iframe.style.display = "none";
+
+          // Обновляем URL для авторизации
+          const serverUrl = window.location.origin;
+          document.getElementById("auth-url").textContent = `${serverUrl}/auth`;
+
+          if (message) {
+            document.querySelector(".auth-instructions").textContent = message;
+          }
+
+          // Периодически проверяем авторизацию
+          this.authCheckInterval = setInterval(() => {
+            this.checkAuthStatus();
+          }, 10000); // каждые 10 секунд
+        }
+
+        showError(message) {
+          console.error("❌ Показываем ошибку:", message);
+
+          const loadingScreen = document.getElementById("loading-screen");
+          const authScreen = document.getElementById("auth-screen");
+          const errorScreen = document.getElementById("error-screen");
+          const iframe = document.getElementById("remonline-frame");
+
+          loadingScreen.style.display = "none";
+          authScreen.style.display = "none";
+          errorScreen.style.display = "flex";
+          iframe.style.display = "none";
+
+          document.getElementById("error-message").textContent = message;
+        }
+
+        setupClock() {
+          const updateClock = () => {
+            const now = new Date();
+            const timeString = now.toLocaleString("uk-UA", {
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+              second: "2-digit",
+            });
+
+            document.getElementById("clock").textContent = timeString;
+          };
+
+          updateClock();
+          this.clockInterval = setInterval(updateClock, 1000);
+        }
+
+        async setupHealthCheck() {
+          const checkHealth = async () => {
+            try {
+              const response = await fetch("/api/health");
+              const health = await response.json();
+
+              const statusDot = document.getElementById("status-dot");
+              const statusText = document.getElementById("status-text");
+
+              if (health.status === "ok" && health.remonline === "online") {
+                statusDot.className = "status-dot";
+                statusText.textContent = "Онлайн";
+              } else {
+                statusDot.className = "status-dot offline";
+                statusText.textContent = "Офлайн";
+              }
+            } catch (error) {
+              const statusDot = document.getElementById("status-dot");
+              const statusText = document.getElementById("status-text");
+              statusDot.className = "status-dot offline";
+              statusText.textContent = "Помилка";
+            }
+          };
+
+          await checkHealth();
+          this.healthCheckInterval = setInterval(checkHealth, 30000);
+        }
+
+        setupUIHiding() {
+          const container = document.querySelector(".tv-container");
+
+          const hideUI = () => {
+            container.classList.add("hide-ui");
+          };
+
+          const showUI = () => {
+            container.classList.remove("hide-ui");
+            clearTimeout(this.uiHideTimeout);
+            this.uiHideTimeout = setTimeout(hideUI, 10000); // скрываем через 10 сек
+          };
+
+          // Показываем UI при движении мыши или нажатии клавиш
+          document.addEventListener("mousemove", showUI);
+          document.addEventListener("keydown", showUI);
+
+          // Скрываем UI через 10 секунд после загрузки
+          this.uiHideTimeout = setTimeout(hideUI, 10000);
+        }
+
+        setupKeyboardControls() {
+          document.addEventListener("keydown", (e) => {
+            switch (e.key) {
+              case "F5":
+                e.preventDefault();
+                this.retryConnection();
+                break;
+              case "F11":
+                e.preventDefault();
+                this.toggleFullscreen();
+                break;
+              case "Escape":
+                // Показать/скрыть UI
+                document
+                  .querySelector(".tv-container")
+                  .classList.toggle("hide-ui");
+                break;
+            }
+          });
+        }
+
+        toggleFullscreen() {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(console.error);
+          } else {
+            document.exitFullscreen().catch(console.error);
+          }
+        }
+
+        startAutoRefresh() {
+          const interval = this.config?.refreshInterval || 300000; // 5 минут
+          setInterval(() => {
+            console.log("🔄 Автообновление календаря");
+            document.getElementById("remonline-frame").src =
+              document.getElementById("remonline-frame").src;
+            this.updateLastRefresh();
+          }, interval);
+        }
+
+        updateLastRefresh() {
+          const now = new Date();
+          document.getElementById("last-update").textContent =
+            now.toLocaleTimeString("uk-UA");
+        }
+
+        updateMobileUrl() {
+          const serverUrl = window.location.origin;
+          document.getElementById(
+            "mobile-url"
+          ).textContent = `${serverUrl}/mobile`;
+        }
+
+        retryConnection() {
+          console.log("🔄 Повторная попытка подключения");
+          this.retryCount = 0;
+          if (this.authCheckInterval) {
+            clearInterval(this.authCheckInterval);
+          }
+          this.checkAuthStatus();
+        }
+
+        destroy() {
+          if (this.healthCheckInterval) clearInterval(this.healthCheckInterval);
+          if (this.clockInterval) clearInterval(this.clockInterval);
+          if (this.authCheckInterval) clearInterval(this.authCheckInterval);
+          if (this.uiHideTimeout) clearTimeout(this.uiHideTimeout);
+        }
+      }
+
+      // Глобальные функции
+      let tvClient;
+
+      function retryConnection() {
+        tvClient.retryConnection();
+      }
+
+      // Инициализация
+      document.addEventListener("DOMContentLoaded", () => {
+        tvClient = new RemonlineTVClient();
+      });
+
+      // Очистка при закрытии
+      window.addEventListener("beforeunload", () => {
+        if (tvClient) {
+          tvClient.destroy();
+        }
+      });
+
+      // Предотвращение контекстного меню
+      document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      // Автоматический полноэкранный режим при загрузке
+      window.addEventListener("load", () => {
+        setTimeout(() => {
+          if (!document.fullscreenElement) {
+            document.documentElement.requestFullscreen().catch(console.error);
+          }
+        }, 3000);
+      });
+    </script>
+  </body>
+</html>
